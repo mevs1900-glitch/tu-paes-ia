@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { cerrarSesion, iniciarSesion, leerUsuario } from "@/lib/sesion";
@@ -21,13 +21,37 @@ export function Simbolo({ ancho = 74, claro = false, marcada = 2 }: { ancho?: nu
   );
 }
 
-export function Cargando({ texto }: { texto: string }) {
+export function Cargando({ texto, estimado }: { texto: string; estimado?: number }) {
+  const [seg, setSeg] = useState(0);
+  useEffect(() => {
+    if (!estimado) return;
+    const t0 = Date.now();
+    const id = setInterval(() => setSeg((Date.now() - t0) / 1000), 250);
+    return () => clearInterval(id);
+  }, [estimado]);
+  // Avance estimado: sube rápido al principio y se acerca a 95 % sin llegar nunca a 100 antes de tiempo
+  const pct = estimado ? Math.min(95, Math.round(95 * (1 - Math.exp(-seg / (estimado / 2))))) : 0;
+  const etapa = pct < 45 ? "Escribiendo las preguntas" : pct < 80 ? "Revisando cada respuesta con una segunda IA" : "Casi listo, ordenando la prueba";
   return (
-    <div role="status" className="flex flex-col items-start gap-5">
+    <div role="status" className="flex flex-col items-start gap-5" style={{ width: "100%", maxWidth: 560 }}>
       <svg className="tp-cargando" width="120" height="32" viewBox="0 0 148 40" aria-hidden="true">
         {[18, 55, 92, 129].map((cx) => <circle key={cx} cx={cx} cy="20" r="16" fill="#1E4FD6" />)}
       </svg>
       <p className="tp-lead">{texto}</p>
+      {estimado ? (
+        <div style={{ width: "100%" }}>
+          <div className="flex items-baseline justify-between tp-num" style={{ fontSize: 16 }}>
+            <span>{etapa}…</span>
+            <span style={{ fontWeight: 700, fontSize: 22 }}>{pct}%</span>
+          </div>
+          <div style={{ height: 10, background: "var(--tono)", marginTop: 10 }} aria-hidden="true">
+            <div style={{ height: 10, width: `${pct}%`, background: "#1E4FD6", transition: "width 250ms linear" }} />
+          </div>
+          <p className="tp-suave tp-num" style={{ fontSize: 15, marginTop: 10 }}>
+            ⏱ {Math.floor(seg / 60)}:{String(Math.floor(seg % 60)).padStart(2, "0")} transcurridos
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -105,11 +129,13 @@ export function Pie() {
           Tu PAES <span style={{ fontWeight: 400 }}>IA</span>
         </p>
         <p className="tp-h3" style={{ marginTop: 20, fontWeight: 600, letterSpacing: "-0.02em" }}>Prepárate para formar tu futuro.</p>
-        <div className="flex flex-wrap gap-x-8 gap-y-3 tp-suave" style={{ marginTop: 44, fontSize: 16 }}>
-          <span>Creado por Manu · Chile</span>
+        <div className="flex flex-col gap-2 tp-suave" style={{ marginTop: 44, fontSize: 16 }}>
           <span>No somos el DEMRE. Temarios oficiales en <a href="https://demre.cl" target="_blank" rel="noreferrer">demre.cl</a></span>
           <span>Preguntas de práctica creadas con IA: pueden tener errores. Repórtalas.</span>
         </div>
+        <p style={{ marginTop: 28, fontSize: 20, fontWeight: 700, letterSpacing: "-0.01em" }}>
+          Creado por Manu <span style={{ color: "#1E4FD6" }}>·</span> Chile
+        </p>
       </div>
     </footer>
   );

@@ -48,8 +48,8 @@ export default function Quiz() {
   if (q.fase === "cargando") {
     return (
       <main className="tp-wrap" style={{ paddingTop: 96, paddingBottom: 96 }}>
-        <Cargando texto={`Preparando preguntas de ${p.nombre}…`} />
-        <p className="tp-suave" style={{ marginTop: 12, fontSize: 16 }}>La IA las escribe y las revisa. Suele tardar entre 10 y 40 segundos.</p>
+        <Cargando texto={`Preparando preguntas de ${p.nombre}…`} estimado={18} />
+        <p className="tp-suave" style={{ marginTop: 16, fontSize: 16, maxWidth: 560 }}>Empiezas con las primeras 5 preguntas; el resto se prepara mientras respondes.</p>
       </main>
     );
   }
@@ -107,7 +107,7 @@ export default function Quiz() {
         <p className="tp-suave tp-num" style={{ fontSize: 16 }}>
           Pregunta {q.indice + 1} de {total}
           {q.cargandoMas && " · preparando las siguientes…"}
-          {preg.topic && ` · ${preg.topic}`}
+          {preg.topic && ` · ${limpiarTema(preg.topic)}`}
         </p>
         <h1 key={preg.id} className="tp-entra" style={{ fontSize: "clamp(20px, 2.2vw, 24px)", fontWeight: 600, lineHeight: 1.45, margin: "10px 0 24px", whiteSpace: "pre-line" }}>
           {preg.text}
@@ -186,4 +186,10 @@ export default function Quiz() {
       <div className="tp-wrap" style={{ paddingBottom: 24, opacity: 0.6 }}><Simbolo ancho={56} /></div>
     </div>
   );
+}
+
+/** Ordena etiquetas como "historia : mundo , américa y chile" → "Historia: mundo, américa y chile" */
+function limpiarTema(t: string) {
+  const s = t.replace(/\s+([:,.;])/g, "$1").replace(/\s+/g, " ").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }

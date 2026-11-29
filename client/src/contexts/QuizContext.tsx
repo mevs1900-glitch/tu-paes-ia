@@ -62,6 +62,8 @@ interface Ctx extends Estado {
 
 const QuizContext = createContext<Ctx | null>(null);
 const LOTE = 20;
+/** Primera tanda chica para empezar rápido; el resto llega en segundo plano */
+const PRIMERA = 5;
 
 export function QuizProvider({ children }: { children: React.ReactNode }) {
   const [e, setE] = useState<Estado>(VACIO);
@@ -86,7 +88,7 @@ export function QuizProvider({ children }: { children: React.ReactNode }) {
     try {
       const r = await pedirPreguntas({
         prueba: c.prueba, modulo: c.modulo, audiencia: c.audiencia, nivel: c.nivel,
-        cantidad: Math.min(LOTE, c.cantidad), vistas: yaVistas.slice(-12),
+        cantidad: Math.min(PRIMERA, c.cantidad), vistas: yaVistas.slice(-12),
       });
       primeras = r.questions;
     } catch (err) {
@@ -96,7 +98,7 @@ export function QuizProvider({ children }: { children: React.ReactNode }) {
     if (id !== corrida.current) return;
 
     // Si la IA entregó menos (o nada), completa con el banco manual
-    const faltan = Math.min(LOTE, c.cantidad) - primeras.length;
+    const faltan = Math.min(PRIMERA, c.cantidad) - primeras.length;
     if (faltan > 0) {
       const banco = pickQuestions(c.prueba, nivelBanco(c.audiencia, c.nivel), faltan, primeras.map((q) => q.text));
       if (banco.length && primeras.length) fuente = "mixta";
