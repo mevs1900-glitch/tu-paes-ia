@@ -1,0 +1,17 @@
+TU PAES IA - VERSION 5.1 (reemplaza a las v3, v4 y v5)
+Diseño nuevo + 5 pruebas + IA (DeepSeek, Gemini y Groq de respaldo) + administrador
++ fuentes DEMRE. Base de datos: Cloudflare D1 (no se pausa). La app crea sus tablas sola.
+
+Variables en Vercel (Settings > Environment Variables), sin VITE_:
+  CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_ID, CLOUDFLARE_API_TOKEN,
+  SESSION_SECRET, DEEPSEEK_API_KEY, GEMINI_API_KEY (opcional), GROQ_API_KEY (opcional).
+  Borrar VITE_ANTHROPIC_KEY si existe.
+
+GitHub (mevs1900-glitch/tu-paes-ia): Add file > Upload files > arrastrar el CONTENIDO
+de esta carpeta > revisar rutas > Commit.
+
+Probar: entrar con mevs1900@gmail.com (administrador) y aprobar a los alumnos en /admin.
+
+Archivos viejos que ya no se usan (puedes borrarlos en GitHub cuando quieras):
+client/src/pages/Login.tsx, Home.tsx, Level.tsx, Config.tsx,
+client/src/lib/googleAuth.ts, client/src/lib/userStorage.ts, client/public/__manus__/

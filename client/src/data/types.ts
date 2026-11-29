@@ -1,8 +1,17 @@
-// Tipos compartidos para el banco de preguntas
-// Permite que los archivos de banco se importen sin acoplarse al QuizContext
+// Tipos compartidos del banco de preguntas y de la IA
 
-export type Subject = "lenguaje" | "matematicas";
+/** Pruebas PAES. "lenguaje" = Competencia Lectora y "matematicas" = M1 (nombres heredados). */
+export type Subject = "lenguaje" | "matematicas" | "m2" | "ciencias" | "historia";
+/** Nivel 1 a 4 (en egresados se usan 1 a 3). */
 export type Level = 1 | 2 | 3 | 4;
+
+/** Unidad del temario oficial DEMRE que evalúa la pregunta */
+export interface Fuente {
+  eje: string;
+  unidad: string;
+  documento: string;
+  url: string;
+}
 
 export interface Question {
   id: string;
@@ -12,8 +21,12 @@ export interface Question {
   options: string[];
   correctAnswer: number;
   explanation: string;
-  /** Origen de la pregunta: "manual" = escrita por humanos, "ai" = generada por IA */
+  /** "manual" = banco escrito a mano, "ai" = generada por IA */
   source?: "manual" | "ai";
-  /** Tema o eje del contenido (ej. "comprension lectora", "algebra", "geometria") */
+  /** Eje o habilidad (ej. "álgebra y funciones", "interpretar") */
   topic?: string;
+  /** Unidad del temario oficial que respalda la pregunta */
+  fuente?: Fuente;
+  /** true si una segunda revisión independiente confirmó la respuesta */
+  verificada?: boolean;
 }

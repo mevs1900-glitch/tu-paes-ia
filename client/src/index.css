@@ -1,236 +1,164 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-}
+/* ==========================================================================
+   Tu PAES IA — diseño "Hoja de respuestas"
+   Papel, grafito y un solo azul. Cada prueba tiene su color dentro de la app.
+   ========================================================================== */
 
 :root {
-  --primary: #00a8ff;
-  --primary-foreground: #ffffff;
-  --sidebar-primary: #00a8ff;
-  --sidebar-primary-foreground: #ffffff;
-  --chart-1: #00a8ff;
-  --chart-2: #00d084;
-  --chart-3: #ff9500;
-  --chart-4: #ff4757;
-  --chart-5: #9d4edd;
-  --radius: 1rem;
-  --background: #0a0e27;
-  --foreground: #ffffff;
-  --card: #1a1f3a;
-  --card-foreground: #ffffff;
-  --popover: #1a1f3a;
-  --popover-foreground: #ffffff;
-  --secondary: #00d084;
-  --secondary-foreground: #0a0e27;
-  --muted: #4a5568;
-  --muted-foreground: #cbd5e0;
-  --accent: #00a8ff;
-  --accent-foreground: #0a0e27;
-  --destructive: #ff4757;
-  --destructive-foreground: #ffffff;
-  --border: #2d3748;
-  --input: #2d3748;
-  --ring: #00a8ff;
-  --sidebar: #1a1f3a;
-  --sidebar-foreground: #ffffff;
-  --sidebar-accent: #00a8ff;
-  --sidebar-accent-foreground: #0a0e27;
-  --sidebar-border: #2d3748;
-  --sidebar-ring: #00a8ff;
+  --papel: #f5f6f4;
+  --blanco: #ffffff;
+  --tono: #eceee9;
+  --tinta: #12161c;
+  --tinta-2: #3a424d;
+  --azul: #1e4fd6;
+  --azul-oscuro: #173ea8;
+  --azul-suave: #e3eafd;
+  --error: #b42318;
+  --error-suave: #fbe5e2;
+  --ok: #0f6e5a;
+  --ok-suave: #e2f1ed;
+  --grafito: #1d232c;
+  --radio: 999px;
+
+  /* Variables que usan los componentes heredados (toasts) */
+  --background: var(--papel);
+  --foreground: var(--tinta);
+  --border: var(--tono);
+  --ring: var(--azul);
+  --popover: var(--blanco);
+  --popover-foreground: var(--tinta);
 }
 
-.dark {
-  --primary: #00a8ff;
-  --primary-foreground: #ffffff;
-  --sidebar-primary: #00a8ff;
-  --sidebar-primary-foreground: #ffffff;
-  --background: #0a0e27;
-  --foreground: #ffffff;
-  --card: #1a1f3a;
-  --card-foreground: #ffffff;
-  --popover: #1a1f3a;
-  --popover-foreground: #ffffff;
-  --secondary: #00d084;
-  --secondary-foreground: #0a0e27;
-  --muted: #4a5568;
-  --muted-foreground: #cbd5e0;
-  --accent: #00a8ff;
-  --accent-foreground: #0a0e27;
-  --destructive: #ff4757;
-  --destructive-foreground: #ffffff;
-  --border: #2d3748;
-  --input: #2d3748;
-  --ring: #00a8ff;
-  --chart-1: #00a8ff;
-  --chart-2: #00d084;
-  --chart-3: #ff9500;
-  --chart-4: #ff4757;
-  --chart-5: #9d4edd;
-  --sidebar: #1a1f3a;
-  --sidebar-foreground: #ffffff;
-  --sidebar-accent: #00a8ff;
-  --sidebar-accent-foreground: #0a0e27;
-  --sidebar-border: #2d3748;
-  --sidebar-ring: #00a8ff;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  html {
-    @apply h-full w-full;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-  }
-  body, #root {
-    @apply h-full w-full;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-  }
-  body {
-    @apply bg-background text-foreground;
-    padding-top: max(0px, env(safe-area-inset-top));
-    padding-bottom: max(0px, env(safe-area-inset-bottom));
-    padding-left: max(0px, env(safe-area-inset-left));
-    padding-right: max(0px, env(safe-area-inset-right));
-  }
-  #root {
-    display: flex;
-    flex-direction: column;
-  }
-  button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
-  [type="button"]:not(:disabled),
-  [type="submit"]:not(:disabled),
-  [type="reset"]:not(:disabled),
-  a[href],
-  select:not(:disabled),
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled) {
-    @apply cursor-pointer;
-  }
+html { -webkit-text-size-adjust: 100%; }
+html, body { max-width: 100%; overflow-x: hidden; }
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
+#root { min-height: 100dvh; }
+* { box-sizing: border-box; }
+button, input, select { font: inherit; color: inherit; }
+img, svg { max-width: 100%; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+p, h1, h2, h3 { margin: 0; }
 
-@layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   *
-   * This overrides Tailwind's default container behavior to:
-   * - Auto-center content (mx-auto)
-   * - Add responsive horizontal padding
-   * - Set max-width for large screens
-   *
-   * Usage: <div className="container">...</div>
-   *
-   * For custom widths, use max-w-* utilities directly:
-   * <div className="max-w-6xl mx-auto px-4">...</div>
-   */
-  .container {
-    width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 1rem; /* 16px - mobile padding */
-    padding-right: 1rem;
-  }
+/* ---------- Marco ---------- */
+.tp-wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding-inline: 20px; }
+@media (min-width: 720px) { .tp-wrap { padding-inline: 32px; } }
+.tp-seccion { padding-block: 88px; }
+@media (min-width: 1024px) { .tp-seccion { padding-block: 140px; } }
 
-  .flex {
-    min-height: 0;
-    min-width: 0;
-  }
+/* ---------- Barra superior ---------- */
+.tp-nav { display: flex; align-items: center; gap: 20px; padding-block: 18px; }
+.tp-marca { display: flex; align-items: center; gap: 10px; text-decoration: none; margin-right: auto; }
+.tp-marca-nombre { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
+.tp-marca-nombre span { font-weight: 400; }
+.tp-nav-links { display: none; gap: 24px; font-size: 17px; }
+.tp-nav-links a { text-decoration: none; }
+.tp-nav-links a:hover { color: var(--azul); }
+@media (min-width: 900px) { .tp-nav-links { display: flex; } }
 
-  @media (min-width: 640px) {
-    .container {
-      padding-left: 1.5rem; /* 24px - tablet padding */
-      padding-right: 1.5rem;
-    }
-  }
+/* ---------- Tipografía ---------- */
+.tp-h1 { font-size: clamp(44px, 6.4vw, 92px); font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; }
+.tp-h2 { font-size: clamp(34px, 4.6vw, 64px); font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+.tp-h3 { font-size: clamp(26px, 2.6vw, 34px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+.tp-lead { font-size: clamp(19px, 1.6vw, 21px); }
+.tp-suave { color: var(--tinta-2); }
+.tp-num { font-variant-numeric: tabular-nums; }
 
-  @media (min-width: 1024px) {
-    .container {
-      padding-left: 2rem; /* 32px - desktop padding */
-      padding-right: 2rem;
-      max-width: 1280px; /* Standard content width */
-    }
-  }
+/* ---------- Botones ---------- */
+.tp-btn {
+  white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 12px 26px; border: 0; border-radius: var(--radio);
+  background: var(--azul); color: #fff; font-weight: 600; font-size: 18px;
+  text-decoration: none; cursor: pointer;
+  transition: background-color 160ms ease, transform 120ms ease;
 }
-/* ===== Animaciones personalizadas para feedback de quiz ===== */
+.tp-btn:hover { background: var(--azul-oscuro); }
+.tp-btn:active { transform: scale(0.97); }
+.tp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.tp-btn-sec { background: var(--tono); color: var(--tinta); }
+.tp-btn-sec:hover { background: #dfe2dc; }
+.tp-btn-oscuro { background: var(--tinta); }
+.tp-btn-oscuro:hover { background: #000; }
+.tp-btn-chico { min-height: 44px; padding: 8px 18px; font-size: 16px; }
+.tp-enlace { background: none; border: 0; padding: 8px 0; color: var(--tinta); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font-size: 17px; min-height: 44px; }
+.tp-enlace:hover { color: var(--azul); }
 
-@keyframes shake {
-  0%, 100% {
-    transform: translateX(0);
-  }
-  20%, 60% {
-    transform: translateX(-6px);
-  }
-  40%, 80% {
-    transform: translateX(6px);
-  }
+/* ---------- Superficies ---------- */
+.tp-hoja { background: var(--blanco); padding: 24px; }
+@media (min-width: 720px) { .tp-hoja { padding: 36px; } }
+.tp-fila { background: var(--papel); padding: 18px 22px; }
+
+/* ---------- Alternativas (burbujas de la hoja de respuestas) ---------- */
+.tp-opcion {
+  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 60px;
+  padding: 12px 16px; border: 0; background: var(--papel); color: var(--tinta);
+  font-size: 18px; text-align: left; cursor: pointer; transition: background-color 140ms ease;
 }
-
-.animate-shake {
-  animation: shake 0.4s ease-in-out;
+.tp-opcion:hover:not(:disabled) { background: var(--tono); }
+.tp-opcion:disabled { cursor: default; }
+.tp-burbuja {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--tinta);
+  background: var(--blanco); font-weight: 600; font-size: 15px;
+  transition: background-color 140ms ease, transform 160ms cubic-bezier(.2,.8,.3,1.4);
 }
+.tp-opcion[data-estado="elegida"] { background: var(--azul-suave); }
+.tp-opcion[data-estado="elegida"] .tp-burbuja { background: var(--azul); border-color: var(--azul); color: #fff; transform: scale(1.06); }
+.tp-opcion[data-estado="correcta"] { background: var(--ok-suave); }
+.tp-opcion[data-estado="correcta"] .tp-burbuja { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tp-opcion[data-estado="incorrecta"] { background: var(--error-suave); }
+.tp-opcion[data-estado="incorrecta"] .tp-burbuja { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 
-/* Para usuarios que prefieren menos movimiento (importante para TDAH y accesibilidad) */
+/* ---------- Barra de puntaje 100–1000 ---------- */
+.tp-barra { position: relative; height: 14px; background: var(--tono); }
+.tp-barra > span { position: absolute; inset: 0 auto 0 0; background: var(--azul); transition: width 600ms cubic-bezier(.2,.8,.2,1); }
+
+/* ---------- Pestañas Enseñanza media / Egresados ---------- */
+.tp-pestanas { display: inline-grid; grid-template-columns: 1fr 1fr; background: var(--tono); border-radius: var(--radio); padding: 4px; gap: 4px; }
+.tp-pestana { white-space: nowrap; }
+@media (max-width: 420px) { .tp-pestanas { display: grid; width: 100%; } .tp-pestana { padding-inline: 8px; font-size: 15px; } }
+.tp-pestana { min-height: 44px; padding: 8px 20px; border: 0; border-radius: var(--radio); background: transparent; font-weight: 600; cursor: pointer; }
+.tp-pestana[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+
+.tp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tp-chip { min-height: 44px; padding: 8px 18px; border: 0; border-radius: var(--radio); background: var(--blanco); font-weight: 600; cursor: pointer; }
+.tp-chip[aria-pressed="true"] { background: var(--azul); color: #fff; }
+
+/* ---------- Avisos ---------- */
+.tp-aviso { background: #fff4d6; color: #5a4300; padding: 14px 18px; font-size: 16px; }
+.tp-error { background: var(--error-suave); color: var(--error); padding: 14px 18px; font-size: 16px; }
+
+/* ---------- Movimiento ---------- */
+@keyframes tp-sube { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.tp-entra { animation: tp-sube 420ms cubic-bezier(.2,.8,.2,1) both; }
+.tp-entra-2 { animation-delay: 80ms; }
+.tp-entra-3 { animation-delay: 160ms; }
+@keyframes tp-pulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.tp-cargando circle:nth-child(1) { animation: tp-pulso 1.2s infinite; }
+.tp-cargando circle:nth-child(2) { animation: tp-pulso 1.2s 0.15s infinite; }
+.tp-cargando circle:nth-child(3) { animation: tp-pulso 1.2s 0.3s infinite; }
+.tp-cargando circle:nth-child(4) { animation: tp-pulso 1.2s 0.45s infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-shake,
-  [class*="animate-in"],
-  [class*="zoom-in"],
-  [class*="slide-in"],
-  [class*="fade-in"] {
-    animation: none !important;
-    transition: none !important;
-  }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

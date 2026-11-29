@@ -1,282 +1,223 @@
-import React, { createContext, useContext, useState } from "react";
-import { pickQuestions, type Question, type Subject, type Level } from "@/data";
-import {
-  generateQuestions,
-  reportBadQuestion as reportBad,
-  AIError,
-} from "@/lib/aiClient";
+import React, { createContext, useCallback, useContext, useRef, useState } from "react";
+import { pickQuestions, shuffle } from "@/data";
+import type { Question, Subject } from "@/data/types";
+import { AIError, pedirPreguntas } from "@/lib/aiClient";
+import { type Audiencia, nivelBanco, puntajeAprox } from "@/lib/pruebas";
+import { agregarErrores, agregarVistas, guardarIntento, type Intento, quitarError, vistas } from "@/lib/progreso";
+import { api } from "@/lib/sesion";
 
 export type { Question };
 
-const SEEN_QUESTIONS_KEY = "tu_paes_ia_seen_questions";
-const MAX_SEEN_HISTORY = 50;
-
-export type QuizPhase =
-  | "idle"
-  | "loading"   // Generando con IA
-  | "ready"    // Preguntas listas
-  | "playing"
-  | "finished"
-  | "error";   // Algo falló al generar
-
-export interface QuizState {
-  subject: Subject;
-  level: Level;
-  requestedQuestions: number;
-  currentQuestionIndex: number;
-  score: number;
-  totalQuestions: number;
-  answers: (number | null)[];
-  phase: QuizPhase;
-  /** Cómo se generaron las preguntas */
-  source: "ai" | "manual" | "mixed";
-  /** Modelo IA usado (si aplica) */
-  aiModel?: string;
-  /** Mensaje de error si phase === 'error' */
-  errorMessage?: string;
-  /** Racha actual de respuestas correctas consecutivas */
-  currentStreak: number;
-  bestStreak: number;
+export interface ConfigQuiz {
+  prueba: Subject;
+  modulo?: string;
+  audiencia: Audiencia;
+  nivel: number;
+  modo: "practica" | "ensayo";
+  cantidad: number;
+  /** Segundos de reloj en modo ensayo; null = sin reloj */
+  segundos: number | null;
+  /** Preguntas ya preparadas (repaso de errores): no se pide nada a la IA */
+  preparadas?: Question[];
 }
 
-interface QuizContextType {
-  quizState: QuizState | null;
-  questions: Question[];
-  /**
-   * Inicia un quiz nuevo: intenta generar con IA, si falla cae al banco manual.
-   * Retorna el resultado del intento.
-   */
-  startQuiz: (
-    subject: Subject,
-    level: Level,
-    requestedQuestions: number
-  ) => Promise<{ delivered: number; source: "ai" | "manual" | "mixed" }>;
-  answerQuestion: (answerIndex: number) => void;
-  nextQuestion: () => void;
-  finishQuiz: () => void;
-  resetQuiz: () => void;
-  /** Reporta la pregunta actual como problemática */
-  reportCurrentQuestion: (reason?: string) => void;
+export type Fase = "idle" | "cargando" | "jugando" | "terminado" | "error";
+
+interface Estado {
+  config: ConfigQuiz | null;
+  preguntas: Question[];
+  respuestas: (number | null)[];
+  marcadas: boolean[];
+  indice: number;
+  fase: Fase;
+  fuente: "ia" | "banco" | "mixta";
+  aviso: string;
+  cargandoMas: boolean;
+  inicio: number;
+  intento: Intento | null;
 }
 
-const QuizContext = createContext<QuizContextType | undefined>(undefined);
+const VACIO: Estado = {
+  config: null,
+  preguntas: [],
+  respuestas: [],
+  marcadas: [],
+  indice: 0,
+  fase: "idle",
+  fuente: "ia",
+  aviso: "",
+  cargandoMas: false,
+  inicio: 0,
+  intento: null,
+};
 
-// =========================================================================
-// Historial local de preguntas vistas (para anti-duplicados entre quizzes)
-// =========================================================================
-
-function loadSeenQuestions(): string[] {
-  try {
-    const raw = localStorage.getItem(SEEN_QUESTIONS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+interface Ctx extends Estado {
+  comenzar: (c: ConfigQuiz, email: string) => Promise<void>;
+  responder: (opcion: number) => void;
+  ir: (i: number) => void;
+  marcar: () => void;
+  terminar: (email: string) => void;
+  reiniciar: () => void;
 }
 
-function saveSeenQuestions(texts: string[]): void {
-  try {
-    // Mantener solo las últimas N
-    const limited = texts.slice(-MAX_SEEN_HISTORY);
-    localStorage.setItem(SEEN_QUESTIONS_KEY, JSON.stringify(limited));
-  } catch {
-    // Falla silenciosa
-  }
-}
-
-// =========================================================================
-// Provider
-// =========================================================================
+const QuizContext = createContext<Ctx | null>(null);
+const LOTE = 20;
 
 export function QuizProvider({ children }: { children: React.ReactNode }) {
-  const [quizState, setQuizState] = useState<QuizState | null>(null);
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const [e, setE] = useState<Estado>(VACIO);
+  const corrida = useRef(0);
+  const actual = useRef(e);
+  actual.current = e;
 
-  const startQuiz = async (
-    subject: Subject,
-    level: Level,
-    requestedQuestions: number
-  ): Promise<{ delivered: number; source: "ai" | "manual" | "mixed" }> => {
-    // Estado inicial de loading
-    setQuizState({
-      subject,
-      level,
-      requestedQuestions,
-      currentQuestionIndex: 0,
-      score: 0,
-      totalQuestions: 0,
-      answers: [],
-      phase: "loading",
-      source: "ai",
-      currentStreak: 0,
-      bestStreak: 0,
-    });
-    setQuestions([]);
+  const comenzar = useCallback(async (c: ConfigQuiz, email: string) => {
+    const id = ++corrida.current;
+    setE({ ...VACIO, config: c, fase: "cargando" });
 
-    const seenHistory = loadSeenQuestions();
+    if (c.preparadas?.length) {
+      const qs = shuffle(c.preparadas).slice(0, c.cantidad);
+      setE({ ...VACIO, config: c, preguntas: qs, respuestas: qs.map(() => null), marcadas: qs.map(() => false), fase: "jugando", fuente: "banco", inicio: Date.now() });
+      return;
+    }
 
-    // ====== Intentar generar con IA ======
+    const yaVistas = vistas(email, c.prueba);
+    let primeras: Question[] = [];
+    let fuente: Estado["fuente"] = "ia";
+    let aviso = "";
     try {
-      const result = await generateQuestions({
-        subject,
-        level,
-        count: requestedQuestions,
-        seenQuestionTexts: seenHistory,
-        verifyWithSonnet: requestedQuestions <= 10, // Solo verificamos quizzes chicos (más caro)
+      const r = await pedirPreguntas({
+        prueba: c.prueba, modulo: c.modulo, audiencia: c.audiencia, nivel: c.nivel,
+        cantidad: Math.min(LOTE, c.cantidad), vistas: yaVistas.slice(-12),
       });
-
-      let finalQuestions = result.questions;
-      let source: "ai" | "mixed" = "ai";
-
-      // Si la IA devolvió MENOS de lo pedido, rellenamos con manuales
-      if (finalQuestions.length < requestedQuestions) {
-        const manualFill = pickQuestions(
-          subject,
-          level,
-          requestedQuestions - finalQuestions.length
-        );
-        finalQuestions = [...finalQuestions, ...manualFill];
-        source = "mixed";
-      }
-
-      // Guarda los textos en el historial
-      const newSeen = [...seenHistory, ...finalQuestions.map((q) => q.text)];
-      saveSeenQuestions(newSeen);
-
-      setQuestions(finalQuestions);
-      setQuizState({
-        subject,
-        level,
-        requestedQuestions,
-        currentQuestionIndex: 0,
-        score: 0,
-        totalQuestions: finalQuestions.length,
-        answers: new Array(finalQuestions.length).fill(null),
-        phase: "playing",
-        source,
-        aiModel: result.model,
-        currentStreak: 0,
-        bestStreak: 0,
-      });
-
-      return { delivered: finalQuestions.length, source };
+      primeras = r.questions;
     } catch (err) {
-      // ====== Fallback al banco manual ======
-      const aiError = err instanceof AIError ? err : null;
-      const errMessage = aiError?.message || "Error desconocido generando preguntas";
-
-      const manualQuestions = pickQuestions(subject, level, requestedQuestions);
-
-      if (manualQuestions.length === 0) {
-        // No hay ni IA ni banco — error real
-        setQuizState({
-          subject,
-          level,
-          requestedQuestions,
-          currentQuestionIndex: 0,
-          score: 0,
-          totalQuestions: 0,
-          answers: [],
-          phase: "error",
-          source: "manual",
-          errorMessage: errMessage,
-          currentStreak: 0,
-          bestStreak: 0,
-        });
-        return { delivered: 0, source: "manual" };
-      }
-
-      // Cae al banco manual con aviso
-      setQuestions(manualQuestions);
-      setQuizState({
-        subject,
-        level,
-        requestedQuestions,
-        currentQuestionIndex: 0,
-        score: 0,
-        totalQuestions: manualQuestions.length,
-        answers: new Array(manualQuestions.length).fill(null),
-        phase: "playing",
-        source: "manual",
-        errorMessage: `IA no disponible, usando banco de respaldo (${aiError?.code || "error"})`,
-        currentStreak: 0,
-        bestStreak: 0,
-      });
-
-      return { delivered: manualQuestions.length, source: "manual" };
+      aviso = err instanceof AIError ? err.message : "La IA no respondió.";
+      fuente = "banco";
     }
-  };
+    if (id !== corrida.current) return;
 
-  const answerQuestion = (answerIndex: number) => {
-    if (!quizState || quizState.phase !== "playing") return;
+    // Si la IA entregó menos (o nada), completa con el banco manual
+    const faltan = Math.min(LOTE, c.cantidad) - primeras.length;
+    if (faltan > 0) {
+      const banco = pickQuestions(c.prueba, nivelBanco(c.audiencia, c.nivel), faltan, primeras.map((q) => q.text));
+      if (banco.length && primeras.length) fuente = "mixta";
+      primeras = [...primeras, ...banco];
+    }
+    if (!primeras.length) {
+      setE({ ...VACIO, config: c, fase: "error", aviso: aviso || "No hay preguntas disponibles." });
+      return;
+    }
+    if (fuente === "banco" && aviso) aviso += " Mientras tanto, practicas con el banco de preguntas.";
 
-    const newAnswers = [...quizState.answers];
-    newAnswers[quizState.currentQuestionIndex] = answerIndex;
-
-    const isCorrect =
-      answerIndex === questions[quizState.currentQuestionIndex].correctAnswer;
-    const newScore = isCorrect ? quizState.score + 1 : quizState.score;
-    const newCurrentStreak = isCorrect ? quizState.currentStreak + 1 : 0;
-    const newBestStreak = Math.max(quizState.bestStreak, newCurrentStreak);
-
-    setQuizState({
-      ...quizState,
-      answers: newAnswers,
-      score: newScore,
-      currentStreak: newCurrentStreak,
-      bestStreak: newBestStreak,
+    setE({
+      ...VACIO, config: c, preguntas: primeras, respuestas: primeras.map(() => null),
+      marcadas: primeras.map(() => false), fase: "jugando", fuente, aviso,
+      cargandoMas: fuente !== "banco" && primeras.length < c.cantidad, inicio: Date.now(),
     });
-  };
 
-  const nextQuestion = () => {
-    if (!quizState) return;
-    if (quizState.currentQuestionIndex < quizState.totalQuestions - 1) {
-      setQuizState({
-        ...quizState,
-        currentQuestionIndex: quizState.currentQuestionIndex + 1,
-      });
-    } else {
-      finishQuiz();
+    // Carga en segundo plano el resto de las preguntas (ensayos largos)
+    if (fuente === "banco") return;
+    let total = primeras.length;
+    let textos = [...yaVistas, ...primeras.map((q) => q.text)];
+    while (total < c.cantidad && id === corrida.current) {
+      try {
+        const r = await pedirPreguntas({
+          prueba: c.prueba, modulo: c.modulo, audiencia: c.audiencia, nivel: c.nivel,
+          cantidad: Math.min(LOTE, c.cantidad - total), vistas: textos.slice(-12),
+        });
+        if (id !== corrida.current) return;
+        const nuevas = r.questions.slice(0, c.cantidad - total);
+        total += nuevas.length;
+        textos = [...textos, ...nuevas.map((q) => q.text)];
+        setE((s) => s.fase !== "jugando" ? s : {
+          ...s,
+          preguntas: [...s.preguntas, ...nuevas],
+          respuestas: [...s.respuestas, ...nuevas.map(() => null)],
+          marcadas: [...s.marcadas, ...nuevas.map(() => false)],
+        });
+      } catch {
+        break;
+      }
     }
-  };
+    if (id === corrida.current) setE((s) => ({ ...s, cargandoMas: false }));
+  }, []);
 
-  const finishQuiz = () => {
-    if (!quizState) return;
-    setQuizState({ ...quizState, phase: "finished" });
-  };
+  const responder = useCallback((opcion: number) => {
+    setE((s) => {
+      if (s.fase !== "jugando") return s;
+      if (s.config?.modo === "practica" && s.respuestas[s.indice] !== null) return s;
+      const respuestas = [...s.respuestas];
+      respuestas[s.indice] = opcion;
+      return { ...s, respuestas };
+    });
+  }, []);
 
-  const resetQuiz = () => {
-    setQuizState(null);
-    setQuestions([]);
-  };
+  const ir = useCallback((i: number) => {
+    setE((s) => ({ ...s, indice: Math.max(0, Math.min(s.preguntas.length - 1, i)) }));
+  }, []);
 
-  const reportCurrentQuestion = (reason?: string) => {
-    if (!quizState || !questions[quizState.currentQuestionIndex]) return;
-    reportBad(questions[quizState.currentQuestionIndex], reason);
-  };
+  const marcar = useCallback(() => {
+    setE((s) => {
+      const marcadas = [...s.marcadas];
+      marcadas[s.indice] = !marcadas[s.indice];
+      return { ...s, marcadas };
+    });
+  }, []);
+
+  const terminar = useCallback((email: string) => {
+    corrida.current++; // detiene la carga en segundo plano
+    const s = actual.current;
+    if (!s.config || s.fase !== "jugando") return;
+    const c = s.config;
+    // En práctica solo cuentan las preguntas que alcanzó a responder
+    const n = c.modo === "practica" ? Math.max(1, s.respuestas.filter((r) => r !== null).length) : s.preguntas.length;
+    const ejes: Intento["ejes"] = {};
+    let correctas = 0;
+    let omitidas = 0;
+    const falladas: Question[] = [];
+    s.preguntas.forEach((q, i) => {
+      const r = s.respuestas[i];
+      if (c.modo === "practica" && r === null) return;
+      const eje = q.topic || "general";
+      ejes[eje] = ejes[eje] || { ok: 0, total: 0 };
+      ejes[eje].total++;
+      if (r === null) omitidas++;
+      else if (r === q.correctAnswer) {
+        correctas++;
+        ejes[eje].ok++;
+      } else falladas.push(q);
+    });
+    const intento: Intento = {
+      id: `${Date.now()}`, fecha: Date.now(), prueba: c.prueba, modulo: c.modulo,
+      audiencia: c.audiencia, nivel: c.nivel, modo: c.modo, total: n, correctas, omitidas,
+      puntaje: puntajeAprox(correctas, n), segundos: Math.round((Date.now() - s.inicio) / 1000), ejes,
+    };
+    if (!c.preparadas) {
+      guardarIntento(email, intento);
+      agregarVistas(email, c.prueba, s.preguntas.map((q) => q.text));
+      // Copia en la base de datos para que el administrador vea el avance
+      api("progreso", { method: "POST", body: { tipo: "intento", intento } }).catch(() => {});
+    }
+    agregarErrores(email, falladas);
+    if (c.preparadas) {
+      s.preguntas.forEach((q, i) => s.respuestas[i] === q.correctAnswer && quitarError(email, q.text));
+    }
+    setE({ ...s, fase: "terminado", intento, cargandoMas: false });
+  }, []);
+
+  const reiniciar = useCallback(() => {
+    corrida.current++;
+    setE(VACIO);
+  }, []);
 
   return (
-    <QuizContext.Provider
-      value={{
-        quizState,
-        questions,
-        startQuiz,
-        answerQuestion,
-        nextQuestion,
-        finishQuiz,
-        resetQuiz,
-        reportCurrentQuestion,
-      }}
-    >
+    <QuizContext.Provider value={{ ...e, comenzar, responder, ir, marcar, terminar, reiniciar }}>
       {children}
     </QuizContext.Provider>
   );
 }
 
 export function useQuiz() {
-  const context = useContext(QuizContext);
-  if (!context) {
-    throw new Error("useQuiz debe ser usado dentro de QuizProvider");
-  }
-  return context;
+  const c = useContext(QuizContext);
+  if (!c) throw new Error("useQuiz fuera de QuizProvider");
+  return c;
 }
